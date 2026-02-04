@@ -1,0 +1,6 @@
+build
+example/build
+clang_bins/llvm-project
+clang_bins/winbuild/llvm-project
+clang_bins/winbuild/cmake-4.2.3-windows-x86_64
+clang_bins/winbuild/mingw64
