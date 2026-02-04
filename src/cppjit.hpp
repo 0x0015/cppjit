@@ -4,6 +4,7 @@
 #include <optional>
 #include <vector>
 #include <unordered_map>
+#include <functional>
 
 namespace cppjit_impl{
 	template<typename Ret, typename... Args> using FuncPtr = Ret(*)(Args...);
@@ -17,6 +18,9 @@ namespace cppjit_impl{
 
 class cppjit{
 public:
+	cppjit();
+	std::function<void(const std::string&)> errorPrint;
+	std::string compilerOutput;
 	struct internalStructs;
 	std::shared_ptr<internalStructs> internals;
 	bool initialize();

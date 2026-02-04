@@ -2,6 +2,7 @@
 #include <string>
 #include <iostream>
 #include <memory>
+#include <sstream>
 
 #include "clang/Frontend/TextDiagnosticPrinter.h"
 #include "clang/Frontend/CompilerInvocation.h"
@@ -15,6 +16,12 @@
 #include "llvm/ADT/IntrusiveRefCntPtr.h"
 #include "llvm/TargetParser/Host.h"
 #include "llvm/ExecutionEngine/Orc/ThreadSafeModule.h"
+
+cppjit::cppjit(){
+	errorPrint = [](const std::string& str){
+		llvm::errs()<<str<<"\n";
+	};
+}
 
 struct cppjit::internalStructs{
 	std::unique_ptr<clang::TextDiagnosticPrinter> textDiagPrinter;
@@ -33,7 +40,9 @@ bool cppjit::initialize(){
 bool cppjit::tryCompile(const std::string& source, const std::vector<std::string>& funcNames){
 	internals = std::make_shared<internalStructs>();
 	clang::DiagnosticOptions diagOpts;
-	internals->textDiagPrinter = std::make_unique<clang::TextDiagnosticPrinter>(llvm::errs(), diagOpts);
+	compilerOutput.clear();
+	llvm::raw_string_ostream rawOstream(compilerOutput);
+	internals->textDiagPrinter = std::make_unique<clang::TextDiagnosticPrinter>(rawOstream, diagOpts);
 
 	llvm::IntrusiveRefCntPtr<clang::DiagnosticIDs> pDiagIDs = llvm::makeIntrusiveRefCnt<clang::DiagnosticIDs>();
 	clang::DiagnosticsEngine DE(pDiagIDs, diagOpts, internals->textDiagPrinter.get(), false);
@@ -69,13 +78,13 @@ bool cppjit::tryCompile(const std::string& source, const std::vector<std::string
 
 	clang::EmitCodeGenOnlyAction compilerAction;
 	if(!internals->clang.ExecuteAction(compilerAction)){
-		llvm::errs()<<"Clang failed to emit IR\n";
+		errorPrint("Clang failed to emit IR");
 		return false;
 	}
 
 	auto ir_module = compilerAction.takeModule();
 	if(!ir_module){
-		llvm::errs()<<"Clang failed to emit IR"<<"\n";
+		errorPrint("Clang failed to emit IR");
 		return false;
 	}
 	auto ctx = std::unique_ptr<llvm::LLVMContext> (compilerAction.takeLLVMContext());
@@ -93,17 +102,22 @@ bool cppjit::tryCompile(const std::string& source, const std::vector<std::string
 			//llvm::JITEvaluatedSymbol(llvm::pointerToJITTargetAddress(&ptr), llvm::JITSymbolFlags::Exported);
 	}
 	if(auto err = internals->jit->getMainJITDylib().define(llvm::orc::absoluteSymbols(std::move(symMap)))){
-		llvm::errs()<<"Error registering host symbols\n";
+		errorPrint("Error registering host symbols");
 		return false;
 	}
 
 	if(auto err = internals->jit->addIRModule(llvm::orc::ThreadSafeModule(std::move(ir_module), llvm::orc::ThreadSafeContext(std::move(ctx))))){
-		llvm::errs() << err << "\n";
+		errorPrint(llvm::toString(std::move(err)));
 		return false;
 	}
 
 	for(const auto& funcName : funcNames){
-		auto entry = std::move(internals->jit->lookup(funcName)).get();
+		auto entryLookup = internals->jit->lookup(funcName);
+		if(!entryLookup){
+			errorPrint("Error: jit could not lookup symbol " + funcName);
+			return false;
+		}
+		auto entry = std::move(entryLookup).get();
 		opaqueFuncPtrs[funcName] = (void*)entry.toPtr<void(*)()>();
 	}
 
