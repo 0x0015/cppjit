@@ -6,6 +6,12 @@
 #include <unordered_map>
 #include <functional>
 
+#ifdef cppjit_EXPORT
+#define CPPJITAPI __declspec(dllexport)
+#else
+#define CPPJITAPI 
+#endif
+
 namespace cppjit_impl{
 	template<typename Ret, typename... Args> using FuncPtr = Ret(*)(Args...);
 	template<typename T> struct run_ret_type_t{
@@ -16,7 +22,7 @@ namespace cppjit_impl{
 	};
 }
 
-class cppjit{
+class CPPJITAPI cppjit{
 public:
 	cppjit();
 	std::function<void(const std::string&)> errorPrint;

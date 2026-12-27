@@ -58,12 +58,6 @@ target_link_options(cppjit PRIVATE
     "LINKER:--exclude-libs,ALL"
 )
 
-if(WIN32)
-target_link_options(cppjit PRIVATE
-    "LINKER:--export-all-symbols"
-)
-endif()
-
 target_link_libraries(cppjit
     PUBLIC
     	LLVMCore
