@@ -66,8 +66,8 @@ bool cppjit::tryCompile(const std::string& source, const std::vector<std::string
 	CI.getFrontendOpts().Inputs.push_back(clang::FrontendInputFile{"main.cpp", clang::InputKind{clang::Language::CXX}});
 
 	internals->clang.createFileManager();
-	internals->clang.createDiagnostics(internals->clang.getFileManager().getVirtualFileSystem(), internals->textDiagPrinter.get(), false);
-	internals->clang.createSourceManager(internals->clang.getFileManager());
+	internals->clang.createDiagnostics(internals->textDiagPrinter.get(), false);
+	internals->clang.createSourceManager();
 
 	clang::TargetOptions& targetOptions = internals->clang.getInvocation().getTargetOpts();
 	auto *pTI = clang::TargetInfo::CreateTargetInfo(internals->clang.getDiagnostics(), targetOptions);

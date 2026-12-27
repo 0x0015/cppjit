@@ -45,12 +45,18 @@ target_include_directories(cppjit PUBLIC
         ${CLANG_INCLUDE_DIRS}
 )
 
-target_compile_definitions(cppjit
+separate_arguments(LLVM_DEFINITIONS_LIST NATIVE_COMMAND "${LLVM_DEFINITIONS}")
+
+target_compile_options(cppjit
     PRIVATE
-        ${LLVM_DEFINITIONS}
+        ${LLVM_DEFINITIONS_LIST}
 )
 
 set_target_properties(cppjit PROPERTIES POSITION_INDEPENDENT_CODE ON)
+
+target_link_options(cppjit PRIVATE
+    "LINKER:--exclude-libs,ALL"
+)
 
 target_link_libraries(cppjit
     PUBLIC
@@ -64,6 +70,7 @@ target_link_libraries(cppjit
         LLVMX86AsmParser
         LLVMX86Desc
         LLVMX86Info
+	LLVMTargetParser
 
         clangFrontend
         clangDriver
