@@ -6,7 +6,7 @@
 #include <unordered_map>
 #include <functional>
 
-#ifdef cppjit_EXPORT
+#ifdef cppjit_EXPORTS
 #define CPPJITAPI __declspec(dllexport)
 #else
 #define CPPJITAPI 
